@@ -114,6 +114,29 @@
   .capture-btn:hover{filter:brightness(1.08)}
   .capture-btn:active{transform:translateY(2px)}
   .capture-sub{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; align-items:center}
+  .ref-capture-row{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px}
+  .ref-capture-btn{
+    min-height:72px; border-radius:14px; font-size:25px; font-weight:800; letter-spacing:1px;
+    border:3px solid var(--navy); background:#fff; color:var(--navy);
+    display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; padding:8px 10px;
+  }
+  .ref-capture-btn:hover{background:var(--blue-bg)}
+  .ref-capture-btn:active{transform:translateY(2px)}
+  .ref-capture-btn .count-badge{
+    background:var(--soft); color:var(--muted); border:2px solid var(--line);
+    border-radius:999px; font-size:15px; font-weight:800; padding:0 12px; line-height:1.7; white-space:nowrap;
+  }
+  .ref-capture-btn.has{border-color:var(--teal); background:#e6f4f6}
+  .ref-capture-btn.has .count-badge{background:var(--teal); border-color:var(--teal); color:#fff}
+  .flash-overlay{position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:3}
+  .flash-overlay.go{animation:flashGo .45s ease-out}
+  @keyframes flashGo{0%{opacity:.92}100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.flash-overlay.go{animation:none}}
+  .wait-secs{font-size:13.5px; font-weight:700; color:var(--muted)}
+  .incomplete-alert{
+    background:var(--amber-bg); border:2px solid #d9a400; color:#5f4300;
+    border-radius:12px; padding:13px 18px; font-size:17.5px; font-weight:700; margin-bottom:16px;
+  }
   .capture-sub .hint{margin-left:auto}
 
   /* ---------- 设置 ---------- */
@@ -365,6 +388,7 @@
           <div>点下方「开启摄像头」，画面会出现在这里。<br>也可以直接「上传图片」批改。</div>
         </div>
         <div class="align-frame" aria-hidden="true"></div>
+        <div class="flash-overlay" id="flashOverlay" aria-hidden="true"></div>
       </div>
       <div class="cam-controls">
         <select id="cameraSelect" aria-label="选择摄像头"><option value="">默认摄像头</option></select>
@@ -375,6 +399,11 @@
         <svg width="38" height="38" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="#fff"/><circle cx="12" cy="14" r="3.6" fill="#0b7285"/></svg>
         拍照并批改
       </button>
+      <div class="ref-capture-row">
+        <button class="ref-capture-btn" id="questionCaptureBtn" type="button" title="把题目放到展台上，点此拍下作为题目图片（不进入批改队列）">📷 拍题目<span class="count-badge" id="questionBadge">未添加</span></button>
+        <button class="ref-capture-btn" id="answerCaptureBtn" type="button" title="把标准答案放到展台上，点此拍下作为答案图片（不进入批改队列）">📷 拍答案<span class="count-badge" id="answerBadge">未添加</span></button>
+      </div>
+      <div class="hint" style="margin-top:8px">题目多、作业上看不到原题时，先把题目和标准答案放上展台各拍一张（各最多 4 张），再拍学生作业对照批改；拍题目/拍答案不会进入批改队列。</div>
       <div class="capture-sub">
         <button class="btn" id="uploadBtn" type="button">上传图片（可多选）</button>
         <span class="hint">拍完立即入队后台批改，可马上拍下一本 · 快捷键：空格拍照</span>
@@ -418,7 +447,7 @@
           <button class="btn small" id="questionUploadBtn" type="button">上传题目图片</button>
           <button class="btn small danger" id="questionClearBtn" type="button" hidden>清空</button>
         </div>
-        <div class="hint" style="margin-top:6px">试卷或练习题的照片/截图。学生作业上只有作答、看不到题目时，传了题目批改更准。</div>
+        <div class="hint" style="margin-top:6px">试卷或练习题的照片/截图。也可以把题目放上展台，点上方大按钮「📷 拍题目」直接拍。学生作业上只有作答、看不到题目时，传了题目批改更准。</div>
         <div class="thumb-row" id="questionThumbs"></div>
         <input type="file" id="questionFileInput" accept="image/*" multiple hidden>
       </div>
@@ -430,7 +459,7 @@
           <button class="btn small" id="answerUploadBtn" type="button">上传答案图片</button>
           <button class="btn small danger" id="answerClearBtn" type="button" hidden>清空</button>
         </div>
-        <div class="hint" style="margin-top:6px">参考答案或评分细则的照片，可与上方文字版标准答案同时提供，AI 会对照批改。</div>
+        <div class="hint" style="margin-top:6px">参考答案或评分细则的照片。也可以把答案放上展台，点上方大按钮「📷 拍答案」直接拍。可与上方文字版标准答案同时提供，AI 会对照批改。</div>
         <div class="thumb-row" id="answerThumbs"></div>
         <input type="file" id="answerFileInput" accept="image/*" multiple hidden>
       </div>
@@ -548,7 +577,7 @@
       <ol>
         <li>点「开启摄像头」，在下拉框里选视频展台对应的摄像头；画面方向不对就点「旋转画面」。</li>
         <li>（可选）在「本次作业设置」填学生姓名、考号、满分；<strong>姓名和考号也可以不填，AI 会自动识别作业卷头上的姓名、考号和班级</strong>并回填（手动填的优先）。有标准答案时粘贴进去，批改更准，拍全班不用重复填。</li>
-        <li>题目或标准答案是图片时，在设置区「上传题目图片 / 上传答案图片」（各最多 4 张），拍全班期间一直保留，每份批改都会一并发送给模型对照；刷新页面后需重新上传。</li>
+        <li>题目或标准答案是纸质的时，把它放上展台，点摄像头下方的大按钮<strong>「📷 拍题目」/「📷 拍答案」</strong>直接拍（各最多 4 张，按钮上有张数角标，拍错了在设置区缩略图上点 × 删除）；也可以在设置区「上传题目图片 / 上传答案图片」选文件。拍题目/拍答案不会进入批改队列，拍全班期间一直保留，每份批改都会一并发送给模型对照；刷新页面后需重新拍/上传。</li>
         <li>把作业放上展台、对齐虚线框，点大按钮「拍照并批改」（或按空格键）。</li>
         <li>照片立即进入右侧队列后台批改，<strong>不必等它批完，马上换下一本继续拍</strong>。姓名和考号会自动清空，方便填下一位。</li>
         <li>点队列里任意一张卡片查看报告：总分、逐题对错、错因、正确解法和评语。原图上会直接标注 <strong>√ 对、× 错、△ 部分对、? 待复核</strong> 及本题得分；可隐藏标注、下载标注图，点逐题卡片还能在图上定位对应标记。原图可点击放大。</li>
@@ -568,7 +597,14 @@
         <li><strong>Failed to fetch</strong>：多为服务商不允许浏览器直连（跨域拦截）或网络不通，豆包、智谱尤其可能出现。换通义千问 qwen3-vl-plus 等支持直连的服务商，或在配置「高级」里填 CORS 代理地址；DeepSeek 是否被拦截也以「测试连接」结果为准。</li>
         <li>失败的作业在队列卡片上有「重新批改」按钮，改好配置后点它即可，不用重拍。</li>
       </ul>
-      <h3>五、关于批改准确性</h3>
+      <h3>五、多道题目批改不了怎么办</h3>
+      <ul>
+        <li>一页题目很多时，AI 要逐题写报告，输出很长，容易超时或被截断。本页已自动处理：输出上限已提高，截断或格式异常时会自动用更简洁的写法重试一次；仍不完整时会尽量保留已批完的题目并标注「报告不完整」，不会整份判失败。</li>
+        <li><strong>整页题目很多、字很小时，建议把一页分上下两次拍</strong>，每次少拍几道题，识别和批改都更稳；或者先用「📷 拍题目」「📷 拍答案」拍下题目和答案图，再拍学生作业对照批改。</li>
+        <li><strong>DeepSeek 会把图片缩小后再识别</strong>，密排多题、小字更容易看不清；题目多时更推荐通义千问 <code>qwen3-vl-plus</code>。</li>
+        <li>批改中队列卡片会显示已等待秒数，多题时等一两分钟是正常的；超过 5 分钟会报超时，按提示分两次拍或换模型再点「重新批改」。</li>
+      </ul>
+      <h3>六、关于批改准确性</h3>
       <ul>
         <li>有标准答案时 AI 按答案批；没有时 AI 独立解题核对。解答题按步骤给过程分。</li>
         <li>字迹不清、图形看不清、AI 拿不准的题目会被标成「待复核」并醒目提示，请老师看一眼再定分，其余题目全自动。</li>
@@ -576,7 +612,7 @@
         <li>卷头姓名、考号写得清楚时识别最准；识别结果与手动填写不一致时以手动为准，报告里会小字注明 AI 识别成了什么。</li>
         <li>拍照时尽量让作业铺平、光线均匀、字迹占满虚线框，识别会准很多。</li>
       </ul>
-      <h3>六、数据与隐私</h3>
+      <h3>七、数据与隐私</h3>
       <ul>
         <li>作业照片只发送到你配置的大模型接口；队列和报告只存在当前页面里，关掉页面即消失，需要留存请导出 CSV 或打印。</li>
         <li>本页是单个 HTML 文件，可拷到希沃上用 Edge 打开，也可部署成网址使用，功能相同。</li>
@@ -753,7 +789,7 @@ function chatUrl(c){
   return url;
 }
 function friendlyError(err, status, bodyText){
-  if (err && err.name === "AbortError") return "请求超时（超过等待时间）。网络可能较慢，请点「重新批改」再试。";
+  if (err && err.name === "AbortError") return "批改超时（等了 5 分钟还没返回）。题目很多或网络较慢时容易超时：建议把一页分上下两次拍、每次少拍几道题，或先拍题目图和答案图对照批改；密排多题更推荐通义千问 qwen3-vl-plus。改好后点「重新批改」。";
   var detail = "";
   try {
     var j = JSON.parse(bodyText || "");
@@ -771,13 +807,18 @@ function friendlyError(err, status, bodyText){
     return "批改请求失败（HTTP " + status + "）。" + (detail ? "服务商提示：" + detail : "请检查配置后重试。");
   return "连不上大模型接口（Failed to fetch）。多为跨域（CORS）被拦截或网络不通：请确认希沃能联网；优先换用通义千问等支持浏览器直连的服务商，或在配置「高级」里填写 CORS 代理地址。";
 }
+function maxTokensFor(c){
+  /* 多题时逐题 JSON 很长，给足输出上限；个别预设模型上限较低，按其上限 */
+  if (c.preset === "zhipu") return 4096;
+  return 8000;
+}
 function callModel(c, messages, timeoutMs){
   var ctrl = ("AbortController" in window) ? new AbortController() : null;
   var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs) : null;
   return fetch(chatUrl(c), {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.apiKey },
-    body: JSON.stringify({ model: c.model, messages: messages, temperature: 0.2, max_tokens: 4096 }),
+    body: JSON.stringify({ model: c.model, messages: messages, temperature: 0.2, max_tokens: maxTokensFor(c) }),
     signal: ctrl ? ctrl.signal : undefined
   }).then(function(res){
     return res.text().then(function(text){
@@ -785,20 +826,26 @@ function callModel(c, messages, timeoutMs){
       if (!res.ok) throw { status: res.status, body: text };
       var data;
       try { data = JSON.parse(text); } catch (e) { throw { status: 0, body: "", parseFail: true }; }
-      var content = "";
-      if (data.choices && data.choices[0] && data.choices[0].message) {
-        content = data.choices[0].message.content || "";
-        if (Array.isArray(content)) {
-          content = content.map(function(part){ return part && part.text ? part.text : ""; }).join("");
+      var content = "", finishReason = "";
+      if (data.choices && data.choices[0]) {
+        finishReason = data.choices[0].finish_reason || "";
+        if (data.choices[0].message) {
+          content = data.choices[0].message.content || "";
+          if (Array.isArray(content)) {
+            content = content.map(function(part){ return part && part.text ? part.text : ""; }).join("");
+          }
         }
       }
-      return content;
+      return { content: content, finishReason: finishReason };
     });
   }).catch(function(err){
     if (timer) clearTimeout(timer);
-    if (err && err.parseFail) throw new Error("大模型返回了无法解析的内容，请重新批改。");
-    if (err && err.status !== undefined) throw new Error(friendlyError(null, err.status, err.body));
-    throw new Error(friendlyError(err, 0, ""));
+    var e;
+    if (err && err.parseFail) { e = new Error("大模型返回了无法解析的内容。建议点「重新批改」再试；题目很多时把一页分上下两次拍，或换通义千问 qwen3-vl-plus。"); e.kind = "parse"; throw e; }
+    if (err && err.status !== undefined) { e = new Error(friendlyError(null, err.status, err.body)); e.kind = "http"; throw e; }
+    e = new Error(friendlyError(err, 0, ""));
+    e.kind = (err && err.name === "AbortError") ? "timeout" : "network";
+    throw e;
   });
 }
 $("testBtn").addEventListener("click", function(){
@@ -823,7 +870,8 @@ $("testBtn").addEventListener("click", function(){
 });
 
 /* ================= 批改提示词与结果解析 ================= */
-function buildMessages(job){
+function buildMessages(job, opts){
+  opts = opts || {};
   var qImgs = job.questionImages || [], aImgs = job.answerImages || [];
   var system = [
     "你是一位严谨、负责的高中数学教师，正在批改学生手写作业照片。",
@@ -840,6 +888,9 @@ function buildMessages(job){
     "6. 为每道题给出标注点 mark：在学生作业照片（第1张图）中的相对坐标，x、y 均为 0-1000 的整数，x 从左到右、y 从上到下。标注点应落在该题学生答案末尾或题号旁边的空白处，不要遮挡手写内容；位置拿不准时 mark 返回 null。",
     "7. 所有公式和符号用 Unicode 纯文本书写（如 √、π、≤、≥、²、³、∞、∈、∪、∩，分数写成 a/b，根号写 √2），不要使用 LaTeX，不要用 $ 符号。",
     "8. 评语要具体、鼓励为主，指出最值得改进的一两点。",
+    "9. 必须逐题列全作业上的所有题目，不要遗漏、不要中途停止。题目较多时，每题的 analysis 和 correction 必须简短（答对的题一句话即可，答错的题只写关键错因和关键步骤），summary 和 comment 也要简短；优先保证 JSON 完整闭合，不要因为写得太细而写不完。",
+    (opts.concise ? "10. 本次是重试：请用最简洁的写法，每题 analysis、correction 各不超过一句话，确保把所有题目都列全并完整闭合 JSON。" : ""),
+    (opts.strict ? "再次强调：只输出 JSON 对象本身，不要任何解释、不要代码围栏、不要在 JSON 前后加文字。" : ""),
     "你只能返回一个 JSON 对象，不要输出任何其他文字、解释或代码围栏。JSON 结构如下：",
     '{"studentName":"识别到的姓名，没有则空字符串","studentId":"识别到的考号/学号，没有则空字符串","className":"识别到的班级，没有则空字符串","totalScore":总分数字,"maxScore":满分数字,"summary":"总体概述一两句","questions":[{"no":"题号如 第1题","status":"correct|partial|wrong|review","score":本题得分数字,"maxScore":本题满分数字,"studentAnswer":"学生答案或关键过程","correctAnswer":"正确答案","analysis":"对错原因分析","correction":"正确解法关键步骤","mark":{"x":0到1000的整数,"y":0到1000的整数}或null}],"comment":"鼓励性评语与改进建议","needsReview":true或false,"reviewReason":"待复核原因，没有则为空字符串"}',
     "各题 maxScore 之和应等于总满分，totalScore 应等于各题 score 之和。"
@@ -899,7 +950,7 @@ function parseResult(text, job){
   var total = (obj.totalScore === undefined || obj.totalScore === null) ? sum : Number(obj.totalScore);
   var hasReview = questions.some(function(q){ return q.status === "review"; });
   return {
-    rawFallback: false,
+    rawFallback: false, incomplete: false,
     studentName: String(obj.studentName || "").trim().slice(0, 30),
     studentId: String(obj.studentId || "").trim().slice(0, 30),
     className: String(obj.className || "").trim().slice(0, 30),
@@ -911,6 +962,54 @@ function parseResult(text, job){
     needsReview: !!obj.needsReview || hasReview,
     reviewReason: String(obj.reviewReason || (hasReview ? "有题目 AI 拿不准，已标为待复核。" : ""))
   };
+}
+
+/* 输出被截断/格式异常时，抢救已完整写出的逐题对象，生成部分报告 */
+function salvagePartial(text, job){
+  var src = String(text || "");
+  var qIdx = src.indexOf('"questions"');
+  if (qIdx < 0) return null;
+  var arrStart = src.indexOf("[", qIdx);
+  if (arrStart < 0) return null;
+  var objs = [], i = arrStart + 1;
+  while (i < src.length) {
+    while (i < src.length && /[\s,]/.test(src[i])) i++;
+    if (i >= src.length || src[i] !== "{") break;
+    var depth = 0, inStr = false, escNext = false, start = i, closed = false;
+    for (; i < src.length; i++) {
+      var ch = src[i];
+      if (inStr) {
+        if (escNext) escNext = false;
+        else if (ch === "\\") escNext = true;
+        else if (ch === '"') inStr = false;
+      } else if (ch === '"') inStr = true;
+      else if (ch === "{") depth++;
+      else if (ch === "}") { depth--; if (depth === 0) { i++; closed = true; break; } }
+    }
+    if (!closed) break;
+    try { objs.push(JSON.parse(src.slice(start, i))); } catch (e) { break; }
+  }
+  if (!objs.length) return null;
+  function pick(key){
+    var m = src.match(new RegExp('"' + key + '"\\s*:\\s*"([^"]*)"'));
+    return m ? m[1] : "";
+  }
+  var fake = {
+    studentName: pick("studentName"), studentId: pick("studentId"), className: pick("className"),
+    maxScore: job.maxScore, summary: "", questions: objs, comment: "",
+    needsReview: true,
+    reviewReason: "报告不完整：题目较多，AI 输出被截断，只保留了已批完的 " + objs.length + " 道题，其余题目请老师对照原图复核，或把一页分上下两次拍重新批改。"
+  };
+  var result = parseResult(JSON.stringify(fake), job);
+  if (result.rawFallback || !result.questions.length) return null;
+  result.incomplete = true;
+  return result;
+}
+function gradeFailure(kind){
+  var msg = kind === "truncated"
+    ? "题目太多，AI 输出被截断（已自动用简洁写法重试一次，仍没写完）。建议：把一页分上下两次拍、每次少拍几道题；或先点「📷 拍题目」「📷 拍答案」拍下题目和答案图对照批改；密排多题更推荐通义千问 qwen3-vl-plus。改好后点「重新批改」。"
+    : "AI 返回内容格式异常，无法整理成逐题报告（已自动重试一次）。建议点「重新批改」再试；若反复出现，把一页分上下两次拍，或换通义千问 qwen3-vl-plus。";
+  var e = new Error(msg); e.kind = kind; return e;
 }
 
 /* ================= 题目/答案图片 ================= */
@@ -926,6 +1025,10 @@ function renderRefImages(kind){
     ? "已上传 " + list.length + " / " + MAX_REF_IMAGES + " 张，批改时随每份作业发送"
     : "未上传（可选，最多 " + MAX_REF_IMAGES + " 张）";
   $(kind + "ClearBtn").hidden = !list.length;
+  var badge = $(kind + "Badge");
+  if (badge) badge.textContent = list.length ? ("已添加 " + list.length + " / " + MAX_REF_IMAGES + " 张") : "未添加";
+  var capBtn = $(kind + "CaptureBtn");
+  if (capBtn) capBtn.classList.toggle("has", list.length > 0);
   var box = $(kind + "Thumbs");
   box.innerHTML = list.map(function(item, i){
     return '<div class="thumb"><img src="' + item.image + '" alt="' + label + (i + 1) + '" data-ref-view="' + kind + ":" + item.id + '">' +
@@ -1046,12 +1149,30 @@ function processQueue(){
   renderQueue();
 }
 function gradeJob(job){
-  job.status = "grading"; job.error = "";
+  job.status = "grading"; job.error = ""; job.startedAt = Date.now();
   gradingCount += 1;
   renderQueue(); if (selectedId === job.id) renderReport();
-  callModel(config, buildMessages(job), 180000).then(function(text){
+  var firstText = "";
+  callModel(config, buildMessages(job), 300000).then(function(res){
+    firstText = res.content;
+    var parsed = parseResult(res.content, job);
+    if (res.finishReason !== "length" && !parsed.rawFallback) return parsed;
+    /* 输出截断或 JSON 解析失败：用更简洁、更严格的提示自动重试一次 */
+    toast(job.name + " 题目较多，AI 输出不完整，正在自动重试一次……");
+    return callModel(config, buildMessages(job, { concise: true, strict: true }), 300000).then(function(res2){
+      var p2 = parseResult(res2.content, job);
+      if (res2.finishReason !== "length" && !p2.rawFallback) return p2;
+      var salvage = salvagePartial(res2.content.length >= firstText.length ? res2.content : firstText, job);
+      if (salvage) return salvage;
+      throw gradeFailure((res2.finishReason === "length" || res.finishReason === "length") ? "truncated" : "parse");
+    }, function(err2){
+      var salvage = salvagePartial(firstText, job);
+      if (salvage) return salvage;
+      throw err2;
+    });
+  }).then(function(result){
     if (jobs.indexOf(job) < 0) return;
-    job.result = parseResult(text, job);
+    job.result = result;
     /* 姓名/考号：手动填写优先，手动为空时用 AI 识别结果回填 */
     job.aiName = job.result.studentName || "";
     job.aiId = job.result.studentId || "";
@@ -1061,7 +1182,7 @@ function gradeJob(job){
     if (job.aiClass) job.className = job.aiClass;
     job.status = "done";
     toast(job.name + " 批改完成" + (job.result.totalScore !== null ? "：" + fmtScore(job.result.totalScore) + " 分" : "") +
-          (job.result.needsReview ? "（有待复核题）" : ""));
+          (job.result.incomplete ? "（报告不完整，请复核）" : (job.result.needsReview ? "（有待复核题）" : "")));
   }).catch(function(e){
     if (jobs.indexOf(job) < 0) return;
     job.status = "error";
@@ -1117,7 +1238,8 @@ function renderQueue(){
   var html = '<div class="queue-grid">';
   jobs.forEach(function(job){
     var badge = '<span class="badge ' + job.status + '">' +
-      (job.status === "grading" ? '<span class="spin"></span>' : "") + STATUS_TEXT[job.status] + "</span>";
+      (job.status === "grading" ? '<span class="spin"></span>' : "") + STATUS_TEXT[job.status] + "</span>" +
+      (job.status === "grading" ? ' <span class="wait-secs" data-wait="' + job.id + '">已等待 0 秒</span>' : "");
     var score = "";
     if (job.status === "done" && job.result && job.result.totalScore !== null)
       score = '<span class="job-score">' + fmtScore(job.result.totalScore) + " / " + fmtScore(job.result.maxScore) + " 分</span>";
@@ -1273,8 +1395,9 @@ function renderReport(){
       main += '<div class="review-alert">尚未配置 API，所以还没开始批改。点右上角「未配置 API」填好后会自动批改。</div>';
   } else if (job.status === "grading") {
     main = '<div class="score-banner"><div>' + head + "</div></div>" +
-      '<div class="waiting-box"><span class="spin"></span>AI 正在批改，一般需要十几秒到一分钟……<br>' +
-      '<span class="hint">可以继续拍下一本，批完会提示。</span></div>';
+      '<div class="waiting-box"><span class="spin"></span>AI 正在批改，一般需要十几秒到一分钟，题目多时可能更久……<br>' +
+      '<span class="wait-secs" data-wait="' + job.id + '">已等待 0 秒</span><br>' +
+      '<span class="hint">可以继续拍下一本，批完会提示；超过 5 分钟会自动报超时并给出处理建议。</span></div>';
   } else if (job.status === "error") {
     main = '<div class="score-banner"><div>' + head + "</div></div>" +
       '<div class="error-box"><strong>批改失败：</strong>' + esc(job.error) + "</div>";
@@ -1286,7 +1409,9 @@ function renderReport(){
     var r = job.result;
     main = '<div class="score-banner"><div class="score-num">' + fmtScore(r.totalScore) +
       "<small> / " + fmtScore(r.maxScore) + " 分</small></div><div>" + head + "</div></div>";
-    if (r.needsReview)
+    if (r.incomplete)
+      main += '<div class="incomplete-alert">⚠ 报告不完整：' + esc(r.reviewReason) + "</div>";
+    else if (r.needsReview)
       main += '<div class="review-alert">有题目需要老师复核：' + esc(r.reviewReason || "AI 拿不准的题目已在下方标出。") + "</div>";
     if (r.summary)
       main += '<div class="summary-box"><h3>总体概述</h3>' + esc(r.summary) + "</div>";
@@ -1452,13 +1577,8 @@ function compressCanvas(source, sw, sh){
   ctx.drawImage(source, 0, 0, w, h);
   return canvas.toDataURL("image/jpeg", 0.85);
 }
-function capturePhoto(){
+function captureFrame(){
   var video = $("camVideo");
-  if (!stream || !video.videoWidth) {
-    toast("先开启摄像头，对准作业后再拍照");
-    startCamera();
-    return;
-  }
   var vw = video.videoWidth, vh = video.videoHeight;
   var rotated = document.createElement("canvas");
   if (rotation === 90 || rotation === 270) { rotated.width = vh; rotated.height = vw; }
@@ -1467,7 +1587,47 @@ function capturePhoto(){
   ctx.translate(rotated.width / 2, rotated.height / 2);
   ctx.rotate(rotation * Math.PI / 180);
   ctx.drawImage(video, -vw / 2, -vh / 2, vw, vh);
-  var image = compressCanvas(rotated, rotated.width, rotated.height);
+  return compressCanvas(rotated, rotated.width, rotated.height);
+}
+function flashPreview(){
+  var f = $("flashOverlay");
+  if (!f) return;
+  f.classList.remove("go");
+  void f.offsetWidth;
+  f.classList.add("go");
+}
+function captureRefImage(kind){
+  var label = kind === "question" ? "题目" : "答案";
+  var list = kind === "question" ? questionImages : answerImages;
+  if (list.length >= MAX_REF_IMAGES) {
+    toast(label + "图片已满 " + MAX_REF_IMAGES + " 张，请先在下方设置区删除一些再拍");
+    return;
+  }
+  var video = $("camVideo");
+  if (!stream || !video.videoWidth) {
+    toast("摄像头还没开启，正在为你开启。把" + label + "放到展台上对齐虚线框，再点一次「拍" + label + "」");
+    startCamera().then(function(ok){
+      if (ok) toast("摄像头已开启：把" + label + "放到展台上对齐虚线框，再点一次「拍" + label + "」");
+    });
+    return;
+  }
+  refSeq += 1;
+  list.push({ id: "ref" + refSeq, image: captureFrame(), name: "展台拍摄的" + label + "图 " + (list.length + 1) });
+  renderRefImages(kind);
+  flashPreview();
+  toast(label + "图已添加（共 " + list.length + " 张），可继续拍" + (kind === "question" ? "答案或" : "") + "学生作业");
+}
+$("questionCaptureBtn").addEventListener("click", function(){ captureRefImage("question"); });
+$("answerCaptureBtn").addEventListener("click", function(){ captureRefImage("answer"); });
+function capturePhoto(){
+  var video = $("camVideo");
+  if (!stream || !video.videoWidth) {
+    toast("先开启摄像头，对准作业后再拍照");
+    startCamera();
+    return;
+  }
+  var image = captureFrame();
+  flashPreview();
   var settings = snapshotSettings();
   var job = addJob(image, settings);
   $("studentName").value = ""; $("studentId").value = "";
@@ -1631,6 +1791,15 @@ document.addEventListener("keydown", function(e){
   if (e.key === "Escape")
     document.querySelectorAll(".modal-overlay.open").forEach(function(m){ m.classList.remove("open"); });
 });
+
+/* 批改中已等待秒数（只更新文字，不整页重渲染） */
+setInterval(function(){
+  document.querySelectorAll("[data-wait]").forEach(function(el){
+    var job = findJob(el.getAttribute("data-wait"));
+    if (job && job.status === "grading" && job.startedAt)
+      el.textContent = "已等待 " + Math.max(0, Math.floor((Date.now() - job.startedAt) / 1000)) + " 秒";
+  });
+}, 1000);
 
 /* ================= 初始化 ================= */
 refreshConfigBtn();
